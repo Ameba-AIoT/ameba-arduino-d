@@ -32,6 +32,7 @@ public:
     int startClientV6(const char *ipv6Address, uint16_t port, uint8_t portMode);
     int getAvailable(int sock);
     int availData(int sock);
+    int availUdpData(int sock);
     bool recvData(int sock, uint8_t *_data, uint16_t _dataLen);
     bool getData(int sock, uint8_t *data, uint8_t peek = 0);
     int getDataBuf(int sock, uint8_t *_data, uint16_t _dataLen);
@@ -46,6 +47,7 @@ public:
     void setIPv6UDPServer(char *data_recv, char *data_send);
 
 private:
+    bool _available;
     uint32_t _peer_addr;
     uint16_t _peer_port;
 };

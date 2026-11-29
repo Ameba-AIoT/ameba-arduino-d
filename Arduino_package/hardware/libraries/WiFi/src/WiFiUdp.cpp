@@ -90,7 +90,7 @@ int WiFiUDP::available() {
     int ret;
 
     if (_sock >= 0) {
-        ret = serverDrv.availData(_sock);
+        ret = serverDrv.availUdpData(_sock);
         if (ret > 0) {
             return ret;
         } else {

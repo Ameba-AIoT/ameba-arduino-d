@@ -504,31 +504,6 @@ int get_receive(int sock, uint8_t *data, int length, int flag, uint32_t *peer_ad
     return ret;
 }
 
-int get_udp_packet_size(int sock, uint32_t *peer_addr, uint16_t *peer_port)
-{
-    struct sockaddr_storage from;
-    socklen_t fromlen = sizeof(from);
-    uint8_t unused;
-    int length = lwip_recvfrom(sock, &unused, 0, MSG_DONTWAIT | MSG_PEEK | MSG_TRUNC,
-                               (struct sockaddr *)&from, &fromlen);
-
-    if (length == 0) {
-        /* The Arduino UDP API uses zero for no pending packet. Consume an
-         * empty datagram so it cannot hide subsequent packets from the caller. */
-        lwip_recvfrom(sock, &unused, 0, MSG_DONTWAIT, NULL, NULL);
-    } else if (length > 0 && from.ss_family == AF_INET) {
-        const struct sockaddr_in *ipv4 = (const struct sockaddr_in *)&from;
-        *peer_addr = ipv4->sin_addr.s_addr;
-        *peer_port = ntohs(ipv4->sin_port);
-    } else if (length > 0 && from.ss_family == AF_INET6) {
-        const struct sockaddr_in6 *ipv6 = (const struct sockaddr_in6 *)&from;
-        *peer_addr = 0;
-        *peer_port = ntohs(ipv6->sin6_port);
-    }
-
-    return length > 0 ? length : 0;
-}
-
 int get_receive_v6(int sock, void *recv_data, int len, int flags, uint32_t *peer_ip, uint16_t *peer_port) {
     int ret = 0;
     struct sockaddr_in6 peer_addr;
