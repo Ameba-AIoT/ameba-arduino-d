@@ -117,6 +117,11 @@ int ServerDrv::availData(int sock)
     }
 }
 
+int ServerDrv::availUdpData(int sock)
+{
+    return get_udp_packet_size(sock, &_peer_addr, &_peer_port);
+}
+
 bool ServerDrv::recvData(int sock, uint8_t *_data, uint16_t _dataLen)
 {
     int ret;

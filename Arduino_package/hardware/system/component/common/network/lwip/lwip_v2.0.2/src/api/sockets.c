@@ -841,6 +841,9 @@ lwip_recvfrom(int s, void *mem, size_t len, int flags,
         done = 1;
       }
     } else {
+      if ((flags & MSG_TRUNC) && NETCONNTYPE_GROUP(netconn_type(sock->conn)) == NETCONN_UDP) {
+        off = buflen;
+      }
       done = 1;
     }
 
