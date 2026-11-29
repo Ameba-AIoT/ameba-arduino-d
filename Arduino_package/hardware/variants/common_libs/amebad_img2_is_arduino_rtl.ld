@@ -59,6 +59,7 @@ SECTIONS
 		__ram_text_start__ = .;
 		*(.image2.ram.text*)
 		*(.image2.net.ram.text*)
+		*lwip_sockets.c.o(.text .text.*)
 		__ram_text_end__ = .;
 	} > BD_RAM_NS
 
