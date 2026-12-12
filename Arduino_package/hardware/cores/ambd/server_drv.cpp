@@ -202,11 +202,7 @@ bool ServerDrv::sendtoData(int sock, const uint8_t *data, uint16_t len, uint32_t
     } else {
         ret = sendto_data_v6(sock, data, len, peer_ip, peer_port);
     }
-    if (ret == 0) {
-        return false;
-    }
-
-    return true;
+    return (ret == static_cast<int>(len));
 }
 
 void ServerDrv::getRemoteData(int sock, uint32_t *ip, uint16_t *port)
