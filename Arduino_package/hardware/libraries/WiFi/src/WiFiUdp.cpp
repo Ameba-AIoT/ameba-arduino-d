@@ -16,6 +16,7 @@
   License along with this library; if not, write to the Free Software
   Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
+#include <stdint.h>
 #include <string.h>
 #include "server_drv.h"
 #include "wifi_drv.h"
@@ -102,13 +103,17 @@ int WiFiUDP::available() {
 
 /* Release any resources being used by this WiFiUDP instance */
 void WiFiUDP::stop() {
-    if (_sock < 0) {
-        return;
+    if (_client_sock >= 0 && _client_sock != _sock) {
+        serverDrv.stopSocket(_client_sock);
     }
+    peer_ip = 0;
+    peer_port = 0;
+    _client_sock = -1;
 
-    serverDrv.stopSocket(_sock);
-
-    _sock = -1;
+    if (_sock >= 0) {
+        serverDrv.stopSocket(_sock);
+        _sock = -1;
+    }
 }
 
 int WiFiUDP::beginPacket(const char *host, uint16_t port) {
@@ -122,6 +127,11 @@ int WiFiUDP::beginPacket(const char *host, uint16_t port) {
 }
 
 int WiFiUDP::beginPacket(IPAddress ip, uint16_t port) {
+    if (_client_sock >= 0 && _client_sock != _sock) {
+        serverDrv.stopSocket(_client_sock);
+        _client_sock = -1;
+    }
+
     peer_ip = ip;
     peer_port = port;
 
@@ -155,23 +165,36 @@ size_t WiFiUDP::write(uint8_t byte) {
 }
 
 size_t WiFiUDP::write(const uint8_t *buffer, size_t size) {
-    writeImmediately(buffer, size);
+    int ret = writeImmediately(buffer, size);
+    if (ret < 0) {
+        setWriteError();
+        return 0;
+    }
 
-    return size;
+    return static_cast<size_t>(ret);
 }
 
 int WiFiUDP::writeImmediately(const uint8_t *buffer, size_t size) {
-    _client_sock = 0;
-    serverDrv.sendtoData(_client_sock, buffer, size, peer_ip, peer_port);
+    if (_client_sock < 0) {
+        return -1;
+    }
 
-    return size;
+    return writeImmediately(buffer, size, peer_ip, static_cast<uint16_t>(peer_port));
 }
 
 int WiFiUDP::writeImmediately(const uint8_t *buffer, size_t size, uint32_t peer_ip, uint16_t peer_port) {
-    _client_sock = 0;
-    serverDrv.sendtoData(_client_sock, buffer, size, peer_ip, peer_port);
+    int sock = (_client_sock >= 0) ? _client_sock : _sock;
+    if ((sock < 0) || ((buffer == NULL) && (size != 0)) || (size > UINT16_MAX)) {
+        return -1;
+    }
 
-    return size;
+    uint8_t dummy = 0;
+    const uint8_t *payload = (buffer != NULL) ? buffer : &dummy;
+    if (!serverDrv.sendtoData(sock, payload, static_cast<uint16_t>(size), peer_ip, peer_port)) {
+        return -1;
+    }
+
+    return static_cast<int>(size);
 }
 
 int WiFiUDP::parsePacket() {
